@@ -154,3 +154,6 @@ C('VN', 'Vietnam', '🇻🇳', 'apac', 'Vietnam', ['hanoi', 'ho chi minh', 'saig
 Code ISO2, nom français, drapeau, région, nom anglais, puis les villes ou variantes à reconnaître
 dans les annonces. Les accents sont gérés automatiquement — inutile de dupliquer « Genève » et
 « Geneve ».
+
+
+(Site en construction..) 
