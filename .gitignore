@@ -1,0 +1,40 @@
+# ── Dépendances & build ──────────────────────────────────
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# ── Secrets & configuration locale ───────────────────────
+# La clé Claude vit dans .env : jamais committée. Seul l'exemple est suivi.
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+secrets.json
+
+# ── Données personnelles produites par l'app ─────────────
+# Export du suivi de candidatures (bouton « Exporter en JSON ») : contient les
+# entreprises contactées et le contenu des mails.
+candidatures*.json
+applications*.json
+
+# ── Configuration machine / éditeur ──────────────────────
+# launch.json contient un chemin absolu vers ton Node (donc ton nom d'utilisateur
+# macOS) : utile en local, sans intérêt pour les autres.
+.claude/launch.json
+.claude/settings.local.json
+.vscode/
+.idea/
+*.swp
+
+# ── Système & journaux ───────────────────────────────────
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
