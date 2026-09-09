@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "daily": "node scripts/daily.mjs",
+    "daily:all": "node scripts/daily.mjs -- --all"
   },
   "dependencies": {
     "react": "^18.3.1",

@@ -20,6 +20,7 @@ import JobCard from './components/JobCard.jsx'
 import EmailModal from './components/EmailModal.jsx'
 import Tracker from './components/Tracker.jsx'
 import Targets from './components/Targets.jsx'
+import Watch from './components/Watch.jsx'
 
 const DEFAULT_FILTERS = {
   query: 'react',
@@ -39,6 +40,7 @@ const DEFAULT_FILTERS = {
 
 const TABS = [
   { id: 'search', label: '🔎 Offres & filtres' },
+  { id: 'watch', label: '📡 Veille quotidienne' },
   { id: 'targets', label: '🎯 Entreprises ciblées' },
   { id: 'cv', label: '📄 Mon CV' },
   { id: 'projects', label: '🚀 Mes projets' },
@@ -156,6 +158,7 @@ export default function App() {
         ))}
       </nav>
 
+      {tab === 'watch' && <Watch />}
       {tab === 'targets' && (
         <Targets
           targets={targets}

@@ -103,6 +103,54 @@ Le prompt interdit explicitement d'inventer expérience, chiffre ou techno absen
 brouillon (`mailto:`) que tu relis et envoies toi-même — et où tu joins ton CV. C'est volontaire :
 un envoi automatisé de masse finit en spam et se retourne contre une candidature.
 
+## Recherche Luxembourg (onglet 📡)
+
+Une recherche groupée sur les sources luxembourgeoises, **déclenchée par un bouton** — rien n'est
+planifié, aucune requête ne part sans un clic. Elle note chaque offre sur deux axes :
+la correspondance métier (moteur existant) **et le trajet domicile-travail**, qui est le critère
+décisif quand on est frontalier : une offre parfaite à 1 h 15 vaut moins qu'une bonne offre à 20 min.
+
+Le trajet se configure dans [`config/watch.config.js`](config/watch.config.js) par paliers — ici
+depuis la gare d'Arlon, en train :
+
+| Palier | Communes | Temps estimé | Score |
+| --- | --- | --- | --- |
+| A | Capellen, Mamer, Bertrange, Strassen, Kleinbettingen | 20-30 min, direct | 100 |
+| B | Luxembourg-Ville (gare, Kirchberg, Cloche d'Or… via tram) | 30-45 min | 85 |
+| C | Esch, Belval, Leudelange, Findel… | 50-70 min, 1 changement | 55 |
+| D | Ettelbruck, Grevenmacher, Windhof… | 75 min et + | 20 |
+
+Le score final pondère 70 % métier / 30 % trajet (réglable via `commute.weight`).
+
+Chaque exécution ne signale que les **nouveautés** depuis la fois précédente (état dans
+`data/seen-offers.json`), détecte les offres **retirées**, et écrit un rapport HTML daté dans
+`reports/`. En ligne de commande : `npm run daily`.
+
+### Contrôle des appels sortants
+
+Chaque requête est comptée et le total est affiché après exécution, avec le détail par domaine
+(ex. `api.smartrecruiters.com ×1 · aubay.recruitee.com ×1 · en.moovijob.com ×5`). Une exécution
+type coûte **7 appels**. Le bouton se verrouille pendant l'exécution et prévient si la précédente
+date de moins de 10 minutes — relancer trop souvent déclenche le throttling des sources sans
+apporter d'offres nouvelles.
+
+Les descriptions ne sont téléchargées que pour les annonces dont le titre est plausible
+(`search.mustMatch`) : chez un employeur qui publie 40 postes, ça fait 1 appel au lieu de 41.
+
+### Sources et ce qu'elles permettent
+
+| Source | Découverte | Note |
+| --- | --- | --- |
+| ATS des entreprises suivies | ✅ | Endpoints publics, aucune restriction |
+| Moovijob | ❌ suivi seulement | Listes, RSS et sitemap renvoient 403 aux clients automatisés. Les pages d'offre sont autorisées par leur `robots.txt` : on surveille des URL connues et on détecte leur expiration. Pour la découverte, crée une **alerte e-mail** sur leur site. |
+| jobs.lu | ⚠️ désactivé par défaut | Pas de `robots.txt`, pas de flux RSS, mais le serveur ne répond qu'aux User-Agent de navigateur. Activation explicite via `sources.jobslu.userAgent`. |
+
+### Planification (non installée)
+
+[`scripts/schedule.sh`](scripts/schedule.sh) sait installer un agent `launchd` pour une exécution
+automatique quotidienne. **Il n'est pas installé** : la recherche se lance au bouton, par choix.
+Si tu changes d'avis : `./scripts/schedule.sh install 07:15`, et `uninstall` pour revenir en arrière.
+
 ## Suivi
 
 Chaque mail copié ou marqué comme envoyé alimente l'onglet **Suivi des candidatures**

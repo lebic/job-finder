@@ -21,6 +21,11 @@ secrets.json
 # entreprises contactées et le contenu des mails.
 candidatures*.json
 applications*.json
+# Résultats de la veille : offres consultées, historique de ce que tu as déjà vu,
+# rapports datés. C'est ta recherche d'emploi — ça ne part pas sur GitHub.
+data/
+reports/
+logs/
 
 # ── Configuration machine / éditeur ──────────────────────
 # launch.json contient un chemin absolu vers ton Node (donc ton nom d'utilisateur

@@ -3,6 +3,10 @@
  *   POST /api/generate-email  → relais vers l'API Claude (clé côté serveur)
  *   POST /api/scrape          → offres lues sur les pages carrière des entreprises
  */
+import { readFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
 import { ATS, ATS_IDS, parseCareerUrl } from './ats.js'
 import { scrapeJsonLd } from './jsonld.js'
 import { mapLimit } from './http.js'
@@ -12,6 +16,70 @@ const MAX_TARGETS = 40
 export function registerApi(server, env) {
   server.middlewares.use('/api/generate-email', jsonHandler((body) => generateEmail(body, env)))
   server.middlewares.use('/api/scrape', jsonHandler(scrape))
+  server.middlewares.use('/api/watch/run', runWatchHandler)
+  server.middlewares.use('/api/watch', watchHandler)
+}
+
+// Une seule veille à la fois : deux exécutions simultanées doubleraient les
+// appels sortants et déclencheraient le throttling des sources.
+let watchRunning = false
+
+/**
+ * Lance la veille à la demande. Rien n'est planifié : aucune requête ne part
+ * sans que l'utilisateur ait cliqué.
+ */
+async function runWatchHandler(req, res) {
+  res.setHeader('Content-Type', 'application/json')
+  if (req.method !== 'POST') {
+    res.statusCode = 405
+    return res.end(JSON.stringify({ error: 'Method not allowed' }))
+  }
+  if (watchRunning) {
+    res.statusCode = 409
+    return res.end(JSON.stringify({ error: 'Une recherche est déjà en cours.' }))
+  }
+
+  watchRunning = true
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  execFile(
+    process.execPath,
+    [path.join(root, 'scripts', 'daily.mjs')],
+    { cwd: root, timeout: 180000, maxBuffer: 4 * 1024 * 1024 },
+    async (err, stdout, stderr) => {
+      watchRunning = false
+      if (err) {
+        res.statusCode = 500
+        return res.end(JSON.stringify({ error: String(err.message), log: stdout + stderr }))
+      }
+      let payload = null
+      try {
+        payload = JSON.parse(await readFile(path.join(root, 'data', 'daily-latest.json'), 'utf8'))
+      } catch {
+        /* le log suffit à diagnostiquer */
+      }
+      res.end(JSON.stringify({ ok: true, log: stdout.trim(), payload }))
+    },
+  )
+}
+
+/**
+ * Dernier résultat de la veille quotidienne (`npm run daily`).
+ * En lecture seule : le script écrit, l'app affiche.
+ */
+async function watchHandler(req, res) {
+  res.setHeader('Content-Type', 'application/json')
+  try {
+    const raw = await readFile(new URL('../data/daily-latest.json', import.meta.url), 'utf8')
+    res.end(raw)
+  } catch {
+    res.statusCode = 404
+    res.end(
+      JSON.stringify({
+        error:
+          'Aucune veille enregistrée. Lance `npm run daily` (ou attends la prochaine exécution planifiée).',
+      }),
+    )
+  }
 }
 
 /** Enrobe un handler : POST + JSON only, erreurs renvoyées proprement. */

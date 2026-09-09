@@ -6,16 +6,39 @@
 // ASCII uniquement : les valeurs d'en-tête HTTP n'acceptent pas l'UTF-8.
 const UA = 'job-finder/1.0 (personal job-search app; one request per career page)'
 
-export async function fetchText(url, { timeout = 12000, headers = {} } = {}) {
+/**
+ * Comptage des appels sortants.
+ * Rien ne part vers l'extérieur sans être compté ici : c'est ce qui permet à
+ * l'app d'afficher exactement combien de requêtes une recherche a déclenchées,
+ * et vers quels domaines.
+ */
+const stats = { count: 0, byHost: {} }
+
+export function resetRequestStats() {
+  stats.count = 0
+  stats.byHost = {}
+}
+
+export function getRequestStats() {
+  return { count: stats.count, byHost: { ...stats.byHost } }
+}
+
+export async function fetchText(url, { timeout = 12000, headers = {}, userAgent = UA } = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
+  stats.count++
+  stats.byHost[short(url)] = (stats.byHost[short(url)] || 0) + 1
   try {
     const res = await fetch(url, {
       signal: controller.signal,
       redirect: 'follow',
-      headers: { 'user-agent': UA, accept: '*/*', ...headers },
+      headers: { 'user-agent': userAgent, accept: '*/*', ...headers },
     })
-    if (!res.ok) throw new Error(`HTTP ${res.status} sur ${short(url)}`)
+    if (!res.ok) {
+      const err = new Error(`HTTP ${res.status} sur ${short(url)}`)
+      err.status = res.status
+      throw err
+    }
     return await res.text()
   } catch (err) {
     if (err.name === 'AbortError') throw new Error(`Timeout (${timeout} ms) sur ${short(url)}`)

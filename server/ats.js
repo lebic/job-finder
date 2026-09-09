@@ -139,20 +139,31 @@ async function workableV3(slug) {
   }))
 }
 
-/** smartrecruiters — jobs.smartrecruiters.com/<slug> */
-async function smartrecruiters(slug) {
+/**
+ * smartrecruiters — jobs.smartrecruiters.com/<slug>
+ *
+ * @param {string} slug
+ * @param {{titleFilter?:RegExp}} [opts] - quand il est fourni, la description
+ *   n'est récupérée que pour les annonces dont le titre passe le filtre. Un
+ *   appel réseau par annonce retenue au lieu d'un par annonce publiée : sur un
+ *   employeur qui publie 40 postes, ça fait 40 requêtes ou 3.
+ */
+async function smartrecruiters(slug, opts = {}) {
   const list = await fetchJson(`https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=100`)
-  const postings = list.content || []
+  const postings = (list.content || []).slice(0, 40)
+  const wanted = opts.titleFilter
+    ? postings.map((p) => opts.titleFilter.test(p.name || ''))
+    : postings.map(() => true)
 
-  // La liste ne contient pas la description : un appel de détail par offre,
-  // borné pour ne pas marteler l'API.
   const details = await Promise.allSettled(
-    postings
-      .slice(0, 40)
-      .map((p) => fetchJson(`https://api.smartrecruiters.com/v1/companies/${slug}/postings/${p.id}`)),
+    postings.map((p, i) =>
+      wanted[i]
+        ? fetchJson(`https://api.smartrecruiters.com/v1/companies/${slug}/postings/${p.id}`)
+        : Promise.resolve(null),
+    ),
   )
 
-  return postings.slice(0, 40).map((p, i) => {
+  return postings.map((p, i) => {
     const d = details[i].status === 'fulfilled' ? details[i].value : null
     const sections = d?.jobAd?.sections || {}
     return {
